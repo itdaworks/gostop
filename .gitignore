@@ -1,9 +1,0 @@
-.checks/
-*.log
-.env
-.env.*
-node_modules/
-__pycache__/
-assets/
-Matgo.html
-Matgo-PWA.zip
