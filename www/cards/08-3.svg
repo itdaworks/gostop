@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 624" preserveAspectRatio="none">
+<rect width="400" height="624" rx="22" fill="#e51b23"/>
+<rect x="13" y="13" width="374" height="598" rx="24" fill="#090709"/>
+<clipPath id="inset"><rect x="18" y="18" width="364" height="588" rx="19"/></clipPath>
+<g clip-path="url(#inset)" fill-rule="evenodd">
+<path fill="#fff" d="M41 17L280 17L334 17C347 17 360 16 371 24C380 36 379 49 379 63L379 107L378 331C368 330 359 320 349 316C290 280 220 273 151 273C137 276 122 276 107 276L74 280L17 293C15 286 16 277 16 269L16 226L16 80L16 35C20 30 23 26 27 21L41 17Z"/>
+<path fill="#e51b23" d="M14 14L30 14L22 17L14 25L14 14ZM365 13L386 14L387 121L387 479L387 579L386 610L376 611L374 610C380 603 384 596 384 586L384 493L384 133L384 64C384 49 386 33 377 21L365 13ZM13 602L19 610C12 611 13 608 13 602Z"/>
+</g>
+</svg>
