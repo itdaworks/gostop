@@ -1,73 +1,28 @@
-import {faces} from './www/cards.mjs'
-import {trace} from './trace.mjs'
-// Run with Node and playwright-core (or set PLAYWRIGHT_PACKAGE).
-import {createRequire} from 'node:module'
 import fs from 'node:fs'
-const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PACKAGE || 'playwright-core')
-const browser=await chromium.launch()
-try{
-  const page=await browser.newPage()
-  const jpg=fs.readFileSync('assets/hwatu.jpg').toString('base64')
-  fs.mkdirSync('www/cards',{recursive:true})
-  await page.addScriptTag({content:trace.toString()})
-  const cards=await page.evaluate(async data=>{
-    const src=new Image()
-    src.src='data:image/jpeg;base64,'+data
-    await src.decode()
-    if(src.width!==909||src.height!==1104)throw Error('Unexpected original deck')
-    const results=[]
-    const scratch=document.createElement('canvas')
-    const w=scratch.width=400,h=scratch.height=624
-    const ctx=scratch.getContext('2d',{willReadFrequently:true})
-    ctx.imageSmoothingEnabled=true
-    ctx.imageSmoothingQuality='high'
-    const columns=[16,128,239,350,459,572,683,793]
-    const rows=[18,184,350,515,681,847]
-    // Sharpen edge transitions without drawing additional strokes. The same
-    // mixing coefficient is used for RGB, preserving hue at a color boundary.
-    const light=new Float32Array(w*h)
-    const pixels=new Uint8ClampedArray(w*h*4)
-    const step=[1,w+1,w,w-1]
-    function restore(image){
-      const out=image.data
-      pixels.set(out)
-      for(let i=0;i<light.length;i++){
-        const k=i*4
-        light[i]=pixels[k]*.299+pixels[k+1]*.587+pixels[k+2]*.114
-      }
-      for(let y=6;y<h-6;y++)for(let x=6;x<w-6;x++){
-        const i=y*w+x,l=light[i]
-        const dx=light[i+2]-light[i-2],dy=light[i+2*w]-light[i-2*w]
-        const grad=Math.sqrt(dx*dx+dy*dy)
-        if(grad<9)continue
-        const dir=Math.abs(dx)>2.414*Math.abs(dy)?0:Math.abs(dy)>2.414*Math.abs(dx)?2:dx*dy>0?1:3
-        const normal=step[dir],tan=step[(dir+2)%4],dist=normal*(dir%2?3:4)
-        const a=i-dist,b=i+dist,lo=light[a],hi=light[b]
-        const range=Math.abs(hi-lo)
-        const aa=4*a,bb=4*b,k=4*i
-        const smooth=Math.max(0,1-Math.abs(light[i+tan]-light[i-tan])/60)
-        const t=(l-lo)/(hi-lo||1)
-        const u=Math.max(0,Math.min(1,(t-.21)/.58))
-        const target=u*u*(3-2*u)
-        const weight=range>24&&t>0&&t<1?Math.min(.82,grad/95)*Math.min(1,range/75):0
-        for(let ch=0;ch<3;ch++){
-          const idx=k+ch,original=pixels[idx]
-          const along=(pixels[idx+tan*4]+pixels[idx-tan*4])*.5
-          const v=original+(along-original)*smooth*.38
-          out[idx]=v+(pixels[bb+ch]-pixels[aa+ch])*(target-t)*weight
-        }
-      }
-      return image
-    }
-    for(let row=0;row<6;row++)for(let col=0;col<8;col++){
-      const x=columns[col]+(row>=3&&col!==5&&col!==6?1:0)
-      const y=rows[row]+(col>=5?1:0)+(col===7?1:0)
-      ctx.drawImage(src,x,y,100,156,0,0,w,h)
-      results.push(trace(restore(ctx.getImageData(0,0,w,h)).data,row*8+col))
-    }
-    return results
-  },jpg)
-  if(cards.length!==48)throw Error('Missing card')
-  cards.forEach((svg,i)=>fs.writeFileSync('www/'+faces[i],svg))
-  console.log('SVG deck',cards.length,cards.join('').length)
-}finally{await browser.close()}
+import assert from 'node:assert/strict'
+import {faces} from './www/cards.mjs'
+import {cardName} from './www/game.mjs'
+
+// Input is the approved, month-ordered SVG sheet, with one group per card.
+// Keep the original curves and painted order. Replace only the sheet transform.
+const sheet=fs.readFileSync(process.argv[2] || 'Hwatu-48-preview.svg','utf8')
+const groups=[...sheet.matchAll(/<g id="card-(\d+)" transform="[^"]+">([\s\S]*?)<\/g>/g)]
+assert.equal(groups.length,48)
+const cards=groups.map(([,number,body],id)=>{
+  assert.equal(Number(number),id+1)
+  const shapes=body.trim().split(/\r?\n/)
+  assert(shapes.every(line=>/^<path (?:fill="#[0-9a-f]{6}"(?: fill-rule="(?:nonzero|evenodd)")?|fill="none" stroke="white" stroke-width="[.\d]+") d="[MLCZ0-9. -]+"\/>$/.test(line)),number)
+  // All 48 designs start with their solid red rectangular backing.
+  assert(shapes[0].startsWith('<path fill="#ff0000"'))
+  const coords=shapes[0].split(' d="')[1].match(/-?\d+(?:\.\d+)?/g).map(Number)
+  assert.equal(coords.length,10)
+  const xs=coords.filter((_,i)=>i%2===0),ys=coords.filter((_,i)=>i%2)
+  const left=Math.min(...xs),top=Math.max(...ys)
+  const width=(Math.max(...xs)-left).toFixed(4),height=(top-Math.min(...ys)).toFixed(4)
+  assert(Math.abs(width-153.07)<.02&&Math.abs(height-238.11)<.02)
+  if(id===47)assert(body.includes('fill="#000000" d="M509.0136 658.5004')&&!body.includes('stroke="white"'),'Missing corrected rain panel')
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="none"><title>'+cardName(id)+'</title><g transform="translate('+(-left)+' '+top+') scale(1 -1)">'+body+'</g></svg>\n'
+})
+fs.mkdirSync('www/cards',{recursive:true})
+cards.forEach((svg,i)=>fs.writeFileSync('www/'+faces[i],svg))
+console.log('Exported',cards.length,'cards')

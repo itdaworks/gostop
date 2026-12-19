@@ -43,7 +43,7 @@
 외부 라이브러리 없이 ES 모듈, 개별 SVG 화투패, Web Audio, 로컬 한국어 합성 음성 파일, localStorage 및 서비스 워커로 구성했습니다. 한국어 음성은 Windows의 Microsoft Heami로 생성했습니다. 가족용 시제품입니다.
 
 - www/game.mjs 에 규칙, 정산, 공개 정보 기반 상대 전략이 있습니다.
-- 원본 참고 이미지 assets/hwatu.jpg는 로컬에 보관합니다. 저장소에 포함된 SVG만으로 실행과 패키징이 가능합니다. build-deck.mjs와 trace.mjs가 48장의 색상별 윤곽을 추출해 베지어 곡선으로 변환합니다. 광 표시는 따로 그려 넣었습니다. 원본을 다시 변환할 때만 playwright-core와 Chromium이 있는 Node 환경에서 `node build-deck.mjs`를 실행합니다. www/cards 폴더의 SVG 파일 이름은 월과 월별 순번입니다. www/cards.mjs에서 게임의 패 번호와 파일을 연결합니다. 단일 HTML에 48장의 SVG 본문을 모두 포함하고 PWA에서는 같은 파일을 오프라인 캐시에 저장합니다. 서버는 .svg 파일을 image/svg+xml 형식으로 제공해야 합니다. www/app.mjs 와 www/style.css 에 화면과 동작이 있습니다.
+- www/cards에 저장된 48장의 SVG는 수정한 Illustrator 도안의 벡터 곡선을 그대로 사용합니다. 12월 비 쌍피는 가운데 검은 면을 보정했습니다. 원본과 미리보기는 로컬에만 보관합니다. 패를 다시 분리할 때만 월별 순서의 수정본을 지정해 `node build-deck.mjs Hwatu-48-preview.svg`를 실행합니다. 게임 실행과 패키징에는 별도 원본이 필요하지 않습니다. www/cards 폴더의 SVG 파일 이름은 월과 월별 순번입니다. www/cards.mjs에서 게임의 패 번호와 파일을 연결합니다. 단일 HTML에 48장의 SVG 본문을 모두 포함하고 PWA에서는 같은 파일을 오프라인 캐시에 저장합니다. 서버는 .svg 파일을 image/svg+xml 형식으로 제공해야 합니다. www/app.mjs 와 www/style.css 에 화면과 동작이 있습니다.
 - www/audio.mjs 와 www/sounds 폴더에 효과음과 음성이 있습니다.
 - Node.js로 `node pack.mjs` 를 실행하면 서비스 워커와 단일 HTML을 갱신합니다. 이어서 아래 PowerShell 명령으로 배포 파일을 만듭니다.
 
