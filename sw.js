@@ -1,7 +1,7 @@
-const release="1.4.0-2dec6383"
+const release="1.4.1-5f2241b8"
 const assets={
-  "index.html": "78fcpYxkaEZ6vv2KC/HaU1qK08xkcu86cOY3TZtfJm4=",
-  "style.css": "xbrJvbflVW4rIzp+yqz+N56L2xW6YbJSJjkk9A4s3bk=",
+  "index.html": "6EFg2eLmlNhJjXI6obiGL7rPIDZnUGYs9bpgnFRswaE=",
+  "style.css": "IKb93/cveqTnsGmo5pRdKLCys2QJw69byB1QBl5Buzs=",
   "cards/01-1.svg": "YZfOQbHL7wIqmIbVIb1QDsSETdRi3jX4gjHR6lwUYj0=",
   "cards/01-2.svg": "IWdGVlgcceDpY62WUGW3t9mooLjeTZ9Bnz4WXWMKdWw=",
   "cards/01-3.svg": "cuB1+AOnYozgRajxzwa49HkubPWZxSYrt7+sIngH/z4=",
