@@ -85,7 +85,6 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #mat:before{opacity:.72}
 .stack .card{height:min(97%,var(--cap))}
-.hand .card:not(:first-child){margin-left:0}
 
 .stack:has(.card:nth-child(2)) .card{height:min(94%,calc(var(--cap)*.87))}
 .field:has(.stack:nth-child(9)) .stack .card{height:min(93%,calc(var(--cap)*.95))}
@@ -140,6 +139,87 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
   #table.home{font-size:min(1.75vw,1dvh);height:100dvh;padding:4em;grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:5em}
   .home .start{width:40em;justify-self:center}
   body:has(#table.home):after{display:none}
+}
+
+/* Phones use the available viewport, including when browser controls change height. */
+@media (orientation:portrait) and (max-width:599px), (orientation:landscape) and (max-height:500px){
+  #table:not(.home){
+    width:100vw;height:100dvh;grid-template-columns:minmax(0,1fr);
+    padding:max(1em,env(safe-area-inset-top)) max(1.6em,env(safe-area-inset-right)) max(1.6em,env(safe-area-inset-bottom)) max(1.6em,env(safe-area-inset-left))
+  }
+  .tool,.tool.pause{height:clamp(34px,10dvh,42px);width:clamp(34px,10dvh,42px)}
+  .tool.pause{font-size:12px;width:4em;border-radius:1em}
+  .pile{--height:min(6.9em,10dvh)}
+  .count{width:2.85em;height:2.65em;left:calc(var(--last) + var(--size) - 2.6em)}
+  .count span{font-size:2em}
+  .category{font-size:2em}
+  .hint{font-size:clamp(12px,2em,17px)}
+  .cash{font-size:clamp(11px,1.72em,15px);white-space:nowrap}
+  .deck small{font-size:clamp(11px,1.85em,15px);top:calc(100% + .85em)}
+  .card.mark{outline-width:2px}
+}
+@media (orientation:portrait) and (max-width:599px){
+  body:after{display:none}
+  #table:not(.home){grid-template-rows:16.5% 39% 17% 27.5%}
+  header,.strip{grid-template-columns:auto 1fr auto;border-radius:2.2em;padding:0 1.6em}
+  header{grid-template-rows:45% 55%}
+  .identity{display:contents}
+  .player{gap:1.1em;white-space:nowrap;min-height:100%}
+  .player b,.hint{font-size:clamp(14px,4.1vw,20px)}
+  .player strong{font-size:clamp(18px,5.5vw,27px)}
+  .player em,.cash{font-size:clamp(12px,3.45vw,18px)}
+  .backs{height:min(7vw,4.25dvh);justify-content:center}
+  .backs .back{margin-left:-1.5em}
+  .tools{grid-area:1/3;gap:1.6em}
+  .tool,.tool.pause{height:clamp(34px,6.9dvh,42px)}
+  .rack{grid-column:1/-1;font-size:1.29vw;border-top:1px solid #cce3c03b}
+  .counter{height:90%;gap:.6em;padding-left:.65em}
+  .counter:first-child{padding:0;border:0}
+  .counter:last-child{border:0}
+  .category{font-size:2.65em}
+  .pile{--height:min(10.2em,7dvh)}
+  .counter:nth-child(2) .pile:has(.card:nth-child(6)){font-size:.89em}
+  .count{height:3.25em;width:3.65em;left:calc(var(--last) + var(--size) - 3.2em)}
+  .count span{font-size:2.55em}
+  .board{padding:1.7em 0}
+  .playarea{gap:3em}
+  .deck{height:min(34%,21em)}
+  .deck small{font-size:3.65em;top:calc(100% + .6em)}
+  .field{
+    --columns:2;width:78em;height:100%;gap:1.5em;
+    grid-template-columns:repeat(var(--columns),minmax(0,1fr));
+    grid-template-rows:none;grid-auto-rows:minmax(0,1fr)
+  }
+  .field:has(.stack:nth-child(5)){--columns:3}
+  .field:has(.stack:nth-child(10)){--columns:4}
+  .stack:only-child{grid-column:1/-1}
+  .stack{container-type:size}
+  .field .stack .card{height:min(94%,136cqw,36vw)}
+  .field .stack:has(.card:nth-child(2)) .card{height:min(91%,110cqw,34vw)}
+  .strip{grid-template-rows:56% 44%;margin-bottom:1em}
+  .strip .rack{grid-row:1;border:0;border-bottom:1px solid #cce3c03b}
+  .cash{grid-area:2/3;height:100%}
+  .hint{grid-area:2/2;line-height:1.2}
+  .hand{container-type:size;flex-wrap:wrap;align-items:center;align-content:center;gap:2.6em 0}
+  /* Keep five touch targets per full row, even when the browser toolbar is visible. */
+  .hand .card{--w:min(29cqh,17.6cqw);width:var(--w);height:auto}
+  .hand:has(:nth-child(6)) .card{margin-inline:calc((19.9cqw - var(--w))/2)}
+  #table:not(.home):not(:has(.hand :nth-child(6))){grid-template-rows:16.5% 46.5% 17% 20%}
+  .hand:not(:has(:nth-child(6))){column-gap:1.7em}
+  .hand:not(:has(:nth-child(6))) .card{width:min(56cqh,18cqw)}
+  .hand:not(:has(:nth-child(5))) .card{width:min(56cqh,23cqw)}
+  .hand .dummy b{font-size:3.8em}
+}
+@media (orientation:landscape) and (max-height:500px){
+  header,.strip{grid-template-columns:18% 1fr max(17%,98px)}
+  .rack{font-size:min(1.52dvh,.94vw)}
+  .field{width:min(68em,75%)}
+  .deck{height:min(38%,13.5em)}
+  .player b{font-size:clamp(12px,2.2em,18px)}
+  .player strong{font-size:clamp(14px,2.75em,22px)}
+  .player em{font-size:clamp(10px,1.95em,15px)}
+  .hand{container-type:size;align-items:center}
+  .hand .card{width:min(9.25cqw,63cqh);height:auto}
 }
 
 /* Round settlement and side-by-side scoring */
