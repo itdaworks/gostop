@@ -39,10 +39,8 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
     page=ctx.new_page()
     page.set_default_timeout(15000)
     def wait_until(predicate):
-        for _ in range(150):
-            if page.evaluate(predicate):return
-            page.wait_for_timeout(100)
-        raise AssertionError(predicate)
+        # The updated worker may reload the page while this predicate is pending.
+        page.wait_for_function(predicate,polling=100)
     def tap(action):
         page.locator('[data-action="'+action+'"]:visible').last.tap()
     def state():

@@ -141,3 +141,61 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
   .home .start{width:40em;justify-self:center}
   body:has(#table.home):after{display:none}
 }
+
+/* Round settlement and side-by-side scoring */
+dialog[data-screen="end"] .actions{display:grid;grid-template-columns:1fr 1fr}
+dialog[data-screen="end"] .panel{padding:1.05em 1.4em 1.3em}
+dialog[data-screen="end"] .btn{min-height:2.8em;padding:.57em .2em}
+.btn.details-btn{background:#ffda72;color:#47310a;box-shadow:0 .12em #c7952b}
+dialog[data-screen="details"]{width:min(96vw,53em);max-height:95dvh}
+[data-screen="details"] .panel{padding:0 1em 1em}
+[data-screen="details"] .head{position:sticky;top:0;z-index:2;background:#fff9eb;padding:.76em 0;margin:0}
+[data-screen="details"] .head .btn{flex:none;font-size:1em;min-height:2.8em;padding:.55em 1.1em}
+.score-math,.score-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85em}
+.score-math{background:#124932;color:#fff9e9;align-items:center;padding:.72em 1em;line-height:1.55;border-radius:.8em;word-break:keep-all}
+.score-math>:last-child{text-align:right}
+.score-math strong{font-size:1.24em;color:#ffdd83}
+.score-sides{margin-top:.8em}
+.score-side{background:#fffef9;border:1px solid #d9d4c3;border-radius:.75em;overflow:hidden}
+.score-side h3{display:flex;align-items:center;justify-content:space-between;font-size:1.12em;margin:0;padding:.51em .75em;background:#e8eadf}
+.score-side.winner h3{background:#ffe5a1;color:#573407}
+.score-side h3 b{display:inline-block;padding:.08em .42em;border-radius:.35em;font-size:.81em;color:white;background:#a43221;vertical-align:middle}
+.score-group{display:grid;align-items:center;grid-template-columns:4.3em minmax(0,1fr) auto;gap:.5em;min-height:4.45em;margin:0 .75em;padding:.38em 0}
+.score-group+.score-group{border-top:1px solid #e8e4d6}
+.score-label{font-size:.9em;color:#566452;line-height:1.35;word-break:keep-all}
+.score-label strong{display:block;font-size:1.16em;color:#163826}
+.score-cards{display:grid;grid-template-columns:repeat(var(--n),minmax(0,2.31em));padding-right:1.88em}
+.score-cards .card{width:2.13em;box-shadow:0 .1em .16em #32170045,0 0 0 1px #55140d}
+.score-awards{text-align:right;color:#99371b;line-height:1.38;white-space:nowrap}
+@media(max-height:680px) and (orientation:landscape){
+  dialog[data-screen="end"] .summary{padding:.28em 0}
+  [data-screen="details"] .head{padding:.5em 0}
+  .score-group{min-height:4em;padding:.28em 0}
+}
+@media(max-width:790px){
+  .score-math,.score-sides{grid-template-columns:1fr}
+  .score-math{gap:.35em}
+  .score-math>:last-child{text-align:left}
+  [data-screen="details"] .head h2{font-size:1.15em}
+  [data-screen="details"] .head .btn{padding:.5em}
+}
+@media(max-width:490px){
+  dialog[data-screen="end"] .panel,[data-screen="details"] .panel{padding-inline:.65em}
+  dialog[data-screen="end"] .btn{font-size:1em}
+  .score-group{margin-inline:.42em;gap:.3em;grid-template-columns:3.65em minmax(0,1fr) auto}
+  .score-label,.score-awards{font-size:.88em}
+}
+@media(min-width:791px) and (max-height:540px){
+  [data-screen="details"] .panel{padding-bottom:.6em}
+  .score-sides{margin-top:.45em}
+  .score-side h3{padding-block:.33em}
+  .score-math{padding-block:.45em}
+  .score-group{min-height:3.42em;padding-block:.17em}
+  .score-cards .card{width:1.85em}
+  .score-cards{grid-template-columns:repeat(var(--n),minmax(0,2em));padding-right:1.56em}
+  dialog[data-screen="end"] .panel{padding-block:.65em .85em}
+  dialog[data-screen="end"] .summary{padding-block:.17em}
+  dialog[data-screen="end"] .head{margin-bottom:.36em}
+  dialog[data-screen="end"] .actions{margin-top:.5em;gap:.52em}
+  dialog[data-screen="end"] .btn{min-height:2.5em;padding-block:.35em}
+}

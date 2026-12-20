@@ -279,6 +279,7 @@ function animate(before,phase,wasPlayer){
 function show(title,html,mode,closable=false){
   clearTimeout(timer)
   screen=mode
+  panel.dataset.screen=mode
   panel.innerHTML='<section class="panel"><div class="head"><h2 id="title">'+title+'</h2>'+(closable?'<button class="close" aria-label="닫기" data-action="close">×</button>':'')+'</div>'+html+'</section>'
   if(mode==='choice')panel.querySelector('.panel').insertAdjacentHTML('beforeend','<button class="choice-menu" data-action="menu">일시정지 메뉴</button>')
   panel.setAttribute('aria-labelledby','title')
@@ -329,6 +330,39 @@ function help(){
     '<br><p>폭탄을 쓰면 빈 차례에 ‘패 뒤집기’를 선택할 수 있어요. 처음부터 한 곳에 같은 월 네 장이 나오면 새로 섞습니다. 게임머니는 현금 가치가 없습니다.</p>'+
     actions(btn('settings','돌아가기','primary')),'help',true)
 }
+// Read the settled round only. Use its original stake and bonus even on repeat visits.
+function scoreDetails(){
+  const r=game.result
+  const categories={광:['triple','rise','four','five'],열:['animal','godori'],띠:['band','red','grass','blue'],피:['pi']}
+  function side(p){
+    const {groups,parts,pi,total}=points(game,p)
+    const won=r.winner===p
+    const rows=Object.entries(types).map(([k,t])=>{
+      const ids=groups[k]
+      const count=k==='피'&&pi!==ids.length?ids.length+'장 · '+pi+'피':ids.length+'장'
+      const awards=categories[k].filter(id=>parts[id]).map(id=>names[id]+' '+parts[id]+'점')
+      return `<div class="score-group">
+        <div class="score-label"><strong>${t}</strong> ${count}</div>
+        <div class="score-cards" style="--n:${ids.length||1}">${ids.map(id=>card(id)).join('')}</div>
+        <div class="score-awards">${awards.join('<br>')||'0점'}</div>
+      </div>`
+    }).join('')
+    return `<section class="score-side${won?' winner':''}">
+      <h3><span>${p?'상대 패':'내 패'}${won?' <b>승</b>':''}</span>기본 ${total}점</h3>${rows}
+    </section>`
+  }
+  let formula='<div>나가리 · 이번 판은 정산하지 않아요.<br>다음 판에 2배가 적용돼요.</div><strong>게임머니 변동 0원</strong>'
+  if(r.winner!==null){
+    const multiplier=r.factors.reduce((n,[,v])=>n*v,1)
+    const factors=r.factors.map(([label,v])=>label+' ×'+v).join(' · ')
+    const base=(r.winner?'상대':'내')+' 기본 '+r.base+'점'+(r.bonus?' + 고 추가 '+r.bonus+'점':'')
+    formula=`<div>${base}<br>${factors||'추가 배수 없음'}</div>
+      <div><strong>${r.base+r.bonus}점 × ${multiplier}배 = ${r.total}점</strong><br>점당 ${money(r.rate??data.rate)} · 내 게임머니 ${r.amount>0?'+':''}${money(r.amount)}</div>`
+  }
+  show('점수 자세히 보기','<div class="score-math">'+formula+'</div><div class="score-sides">'+side(0)+side(1)+'</div>','details')
+  panel.querySelector('.head').insertAdjacentHTML('beforeend',btn('back','결과로 돌아가기','primary'))
+  panel.querySelector('[data-action="back"]').focus({preventScroll:true})
+}
 function promptChoice(){
   const phase=game.phase
   if(phase==='end'){
@@ -339,7 +373,7 @@ function promptChoice(){
       r.factors.map(([k,v])=>row(k,'× '+v)).join('')+
       '<p class="emph">'+r.total+'점 × '+money(r.rate??data.rate)+'　'+(r.amount>0?'+':'')+money(r.amount)+'</p>'
     show(title,detail+row('남은 게임머니',money(data.balance))+'<p class="tiny">'+data.wins+'승 '+data.losses+'패 '+data.draws+'무 · 가상 금액</p>'+
-      actions(btn('home','시작 화면'),btn('review','마지막 판 보기'),btn('again','한 판 더','primary')),'end')
+      actions(btn('details','점수 자세히 보기','details-btn'),btn('review','마지막 판 보기'),btn('home','시작 화면'),btn('again','한 판 더','primary')),'end')
   }else if(phase==='ask'){
     const total=points(game,0).total
     show('지금 '+total+'점입니다','<p>계속하시겠어요?</p>'+actions(btn('go',(game.go[0]+1)+'고 · 계속','primary'),btn('stop','스톱 · 끝내기','warn')),'choice')
@@ -449,6 +483,11 @@ panel.addEventListener('change',e=>{
   if(prop){data[prop]=Number(e.target.value);save()}
 })
 function backFromPanel(){
+  if(screen==='details'){
+    promptChoice()
+    panel.querySelector('[data-action="details"]').focus()
+    return
+  }
   if(screen==='help')return settings()
   if(['settings','reset'].includes(screen)&&!atHome)return menu()
   close()
@@ -469,6 +508,7 @@ panel.addEventListener('click',e=>{
   if(a==='menu')return menu()
   if(a==='help')return help()
   if(a==='again'||a==='new')return nextGame(a==='again')
+  if(a==='details'&&screen==='end')return scoreDetails()
   if(a==='review'){
     quiet();panel.close();screen='';message='';draw()
     return

@@ -120,6 +120,10 @@ with sync_playwright() as p:
         assert s['wins']+s['draws']+s['losses']==1
         assert abs(s['balance']-10000000)==500*g['result']['total']
         page.screenshot(path='.checks/result.jpg')
+        tap('details')
+        assert page.locator('.score-side').count()==2
+        tap('back')
+        assert state()==s
         tap('review')
         tap('result')
         tap('home')
