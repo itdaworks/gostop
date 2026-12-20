@@ -1,6 +1,6 @@
 import {act,deal,points,options,view,choose,month,names,cardName} from './game.mjs'
 import {faces} from './cards.mjs'
-import {enable,say,quiet,hit} from './audio.mjs'
+import {enable,say,quiet,hit,beginRound,finishDeal,dismissPrompt} from './audio.mjs'
 
 const table=document.querySelector('#table'),panel=document.querySelector('#panel')
 const key='woorijip-match-v1'
@@ -314,8 +314,8 @@ function settings(){
     select('level','상대 실력',[[0,'쉬움'],[1,'보통'],[2,'어려움']])+
     select('speed','진행 속도',[[1.35,'천천히'],[1,'보통'],[.6,'빠르게']])+
     select('rate','한 점당 금액',[[100,'100원'],[500,'500원'],[1000,'1,000원']])+
-    toggle('confirm','두 번 눌러 패 내기')+toggle('sound','화투 소리')+toggle('voice','짧은 음성')+
-    '<p class="tiny">'+(portable?'파일':'앱')+' 버전 '+appVersion+'<br><span role="status" id="update-status"></span></p>'+
+    toggle('confirm','두 번 눌러 패 내기')+toggle('sound','화투 소리')+toggle('voice','은지 음성')+
+    '<p class="tiny">'+(portable?'파일':'앱')+' 버전 '+appVersion+'<br><span role="status" id="update-status"></span><br>음성·화투 소리 제공　elevenlabs.io</p>'+
     (data.balance<=0?actions(btn('refill','가상 1,000만 원 받기')):'')+
     actions(btn('help','도움말'),btn('back','완료','primary')),'settings',true)
   updateStatus()
@@ -367,7 +367,7 @@ function schedule(delay=0){
     }else if(auto)step('advance')
     else if(game.turn===1)step(choose(view(game),data.level))
     else if(phase!=='play'){
-      if(phase==='ask'&&data.voice)say('ask')
+      if(data.voice && (phase==='ask'||phase==='cup'))say(phase==='ask'?'ask':'guk')
       promptChoice()
     }
   }
@@ -378,20 +378,31 @@ function step(action){
   if(!options(game).includes(action))return
   clearTimeout(timer)
   const phase=game.phase,wasPlayer=game.turn===0
+  finishDeal()
+  const held=game.won[game.turn]
+  const heldBefore=held.length
   const before=positions()
   selected=null;message=''
   act(game,action)
   settle();save()
   if(data.sound){
-    if(phase==='placed')hit('flip')
-    else if(['play','offer'].includes(phase))hit('slap')
-    else if(phase==='revealed')hit('tap')
+    const landing=Math.round(Math.min(405,310*data.speed)*.7)
+    if(phase==='placed')hit('flip',Math.max(0,landing-115))
+    else if(phase==='offer'&&action==='bomb')hit('bombfx')
+    else if((phase==='play'&&action>=0&&game.phase!=='offer')||phase==='offer')hit('slap',landing)
+    else if(phase==='revealed'&&held.length>heldBefore)
+      hit(game.events.includes('sweep')?'sweepfx':'pair')
+    else if(phase==='pick'||phase==='pickDraw')hit('tap')
   }
   if(game.events.length){
     message=game.events.map(e=>e==='go'?game.go[wasPlayer?0:1]+'고!':names[e]+'!').join(' · ')
     if(message.length>13)message=game.events.slice(0,2).map(e=>names[e]+'!').join(' ')
     const cue=game.events.find(e=>e!=='take')
-    if(cue&&data.voice)say(cue==='go' && game.go[wasPlayer?0:1]===3?'threego':cue)
+    if(cue&&data.voice){
+      const key=cue==='go'&&game.go[wasPlayer?0:1]===3?'threego':cue
+      const lead=cue==='bomb'?540:game.events.includes('sweep')?460:phase==='revealed'?175:0
+      say(key,data.sound?lead:0)
+    }
   }
   draw();animate(before,phase,wasPlayer)
   schedule(message?1220:game.phase==='end'?800:phase==='revealed' && game.phase!=='play'?480:0)
@@ -402,6 +413,7 @@ function nextGame(again){
   if(data.balance<=0)data.balance=10000000
   data.game=game=deal(again?(winner??game.first):0,again && winner===null)
   save();selected=null;playRound()
+  beginRound(data.sound,data.voice)
 }
 table.addEventListener('click',e=>{
   const action=e.target.closest('button')?.dataset.action
@@ -425,6 +437,7 @@ table.addEventListener('click',e=>{
     const c=game.hands[0][+action.slice(4)]
     if(!data.confirm||selected===c)step(c)
     else{
+      finishDeal()
       clearTimeout(timer);message='';selected=c
       if(data.sound)hit('tap')
       draw()
@@ -457,7 +470,7 @@ panel.addEventListener('click',e=>{
   if(a==='help')return help()
   if(a==='again'||a==='new')return nextGame(a==='again')
   if(a==='review'){
-    panel.close();screen='';message='';draw()
+    quiet();panel.close();screen='';message='';draw()
     return
   }
   if(a==='reset')return requestNew()
@@ -466,13 +479,14 @@ panel.addEventListener('click',e=>{
     const prop=a.slice(7)
     data[prop]=!data[prop];save()
     if(prop==='confirm')selected=null
-    if(prop==='voice')data.voice?say('godori'):quiet()
+    if(prop==='voice'||prop==='sound')quiet()
+    if(prop==='voice'&&data.voice)say('godori')
     if(prop==='sound'&&data.sound)hit('slap')
     settings();return
   }
   const choice=a.startsWith('pick')?Number(a.slice(4)):a
   if(screen==='choice' && options(game).includes(choice)){
-    panel.close();screen='';quiet();step(choice)
+    panel.close();screen='';dismissPrompt();step(choice)
   }
 })
 document.addEventListener('visibilitychange',()=>{
