@@ -12,6 +12,85 @@ data={...defaults,game:null,...data}
 const money=n=>n.toLocaleString('ko-KR')+'원'
 let game=data.game,selected=null,timer,message='',screen='',offline=false
 let atHome=true
+const appVersion=document.querySelector('meta[name="matgo-version"]')?.content
+const portable=!!window.localVoices
+let registration,updateNote='',newVersion=false,reloading=false
+let checking=false,lastCheck=0
+function updateStatus(note=updateNote){
+  updateNote=note
+  const status=panel.querySelector('#update-status')
+  if(!status)return
+  const saved=storageOK?'자동 저장 중':'저장 공간을 확인하세요'
+  status.textContent=[saved,offline?'오프라인 준비 완료':'',note].filter(Boolean).join(' · ')
+}
+function applyAtHome(){
+  if(!atHome||panel.open||document.hidden||!storageOK||reloading)return
+  if(newVersion){
+    reloading=true
+    location.reload()
+  }else if(registration?.waiting){
+    registration.waiting.postMessage('APPLY_AT_HOME')
+  }
+}
+async function checkVersion(force=false){
+  applyAtHome()
+  if(!registration||reloading||checking||registration.installing||registration.waiting)return
+  if(!force&&Date.now()-lastCheck<60000)return
+  if(!navigator.onLine)return updateStatus('인터넷 연결 시 업데이트를 확인해요')
+  checking=true
+  lastCheck=Date.now()
+  try{
+    await registration.update()
+    if(!registration.installing&&!registration.waiting&&!newVersion)updateStatus('')
+  }catch{updateStatus('나중에 업데이트를 다시 확인해요')}
+  finally{checking=false}
+}
+function observeWorker(worker){
+  if(!worker)return
+  function changed(){
+    if(worker.state==='installing')updateStatus(offline?'새 버전을 받고 있어요':'오프라인 사용을 준비하고 있어요')
+    if(worker.state==='installed'&&registration.active){
+      updateStatus('시작 화면에서 자동으로 업데이트돼요')
+      applyAtHome()
+    }
+    if(worker.state==='redundant'&&registration.active!==worker&&!newVersion)
+      updateStatus('나중에 업데이트를 다시 확인해요')
+    if(worker.state==='activated'||worker.state==='redundant')worker.removeEventListener('statechange',changed)
+  }
+  worker.addEventListener('statechange',changed)
+  changed()
+}
+async function startUpdates(){
+  if(portable){offline=true;return}
+  if(!('serviceWorker' in navigator)||location.protocol==='file:')return
+  const sw=navigator.serviceWorker
+  function readVersion(){
+    if(!sw.controller)return
+    offline=true
+    updateStatus('')
+    sw.controller.postMessage('VERSION')
+  }
+  sw.addEventListener('message',event=>{
+    if(event.source!==sw.controller||event.data?.type!=='ACTIVE_VERSION')return
+    newVersion=event.data.release!==appVersion
+    if(newVersion){
+      updateStatus('시작 화면에서 자동으로 업데이트돼요')
+      applyAtHome()
+    }
+  })
+  sw.addEventListener('controllerchange',readVersion)
+  try{
+    registration=await sw.register('./sw.js',{updateViaCache:'none'})
+    registration.addEventListener('updatefound',()=>observeWorker(registration.installing))
+    readVersion()
+    observeWorker(registration.installing||registration.waiting)
+    if(registration.active)checkVersion(true)
+    window.addEventListener('online',()=>checkVersion(true))
+    window.addEventListener('pageshow',event=>{if(event.persisted)checkVersion(true)})
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion(true)})
+    setInterval(()=>{if(!document.hidden)checkVersion()},30*60*1000)
+  }catch{updateStatus('인터넷 연결을 확인한 뒤 다시 열어 주세요')}
+}
 const handIcons={
   pause:'M8 5V19M16 5V19',
   audio:'M11 4L5 9H2V15H5L11 20ZM15 9Q18 12 15 15M18 5Q25 12 18 19',
@@ -84,6 +163,7 @@ function home(){
         <button data-action="exit">${icon('exit')}종료</button>
       </div>
     </nav>${storageOK?'':'<p class="storage-error" role="alert">저장 공간이 부족하거나 차단되어 앱을 닫으면 기록이 사라질 수 있어요.</p>'}`
+  checkVersion()
 }
 function playRound(){
   atHome=false
@@ -235,9 +315,10 @@ function settings(){
     select('speed','진행 속도',[[1.35,'천천히'],[1,'보통'],[.6,'빠르게']])+
     select('rate','한 점당 금액',[[100,'100원'],[500,'500원'],[1000,'1,000원']])+
     toggle('confirm','두 번 눌러 패 내기')+toggle('sound','화투 소리')+toggle('voice','짧은 음성')+
-    '<p class="tiny">'+(!storageOK?'저장 공간을 확인하세요. 이어하기가 안 될 수 있어요.':offline?'자동 저장 중 · 오프라인 준비 완료':'이 기기에 자동 저장됩니다.')+'</p>'+
+    '<p class="tiny">'+(portable?'파일':'앱')+' 버전 '+appVersion+'<br><span role="status" id="update-status"></span></p>'+
     (data.balance<=0?actions(btn('refill','가상 1,000만 원 받기')):'')+
     actions(btn('help','도움말'),btn('back','완료','primary')),'settings',true)
+  updateStatus()
 }
 function help(){
   show('이렇게 치세요',
@@ -395,12 +476,10 @@ panel.addEventListener('click',e=>{
   }
 })
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){clearTimeout(timer);quiet();save()}
+  if(document.hidden){clearTimeout(timer);quiet();if(!atHome)save()}
   else if(!panel.open)schedule()
 })
 cloth();save();home()
-if('serviceWorker' in navigator && location.protocol!=='file:'){
-  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>offline=true).catch(()=>{})
-}else if(window.localVoices)offline=true
+startUpdates()
 
 
