@@ -4,7 +4,8 @@ import {deal,kind} from '../www/game.mjs'
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PACKAGE || 'playwright-core')
 const b=await chromium.launch()
 try{
-  const viewports=[[390,844],[844,390],[360,660],[320,568],[412,915],[384,740],[568,320],[740,314],[915,412],[640,360],[800,480],[320,500]]
+  const phones=[[390,844],[844,390],[360,660],[320,568],[412,915],[384,740],[568,320],[740,314],[915,412],[640,360],[800,480],[320,500]]
+  const tablets=[[600,960],[768,1024],[800,1180],[960,1440],[1024,1366],[800,1280],[1280,800],[800,1280]]
   for(const count of [10,6,5,3]){
     const game=deal()
     game.field=Array.from({length:count===10?8:count===6?12:5},(_,i)=>i*4)
@@ -22,7 +23,7 @@ try{
     await page.goto(new URL('../Matgo.html',import.meta.url).href)
     await page.locator('[data-action=continue]').tap()
     await page.locator('[data-action=hand0]').tap()
-    for(const [width,height] of viewports){
+    for(const [width,height] of [...phones,...tablets]){
       await page.setViewportSize({width,height})
       const issues=await page.evaluate(()=>{
         const bad=[]
@@ -42,18 +43,23 @@ try{
           }
         }
         if(portrait&&rect('.hand .card').width<Math.min(43,innerHeight*.075))bad.push('small hand')
+        if(portrait&&innerWidth>=600){
+          if(rect('.hand .card').width<innerWidth*.11)bad.push('small tablet hand')
+          if(getComputedStyle(document.body,'::after').content!=='none')bad.push('rotation prompt')
+          if(cards.length===10&&rect('.stack').width>innerWidth/4)bad.push('expected 4 columns')
+        }
         if(rect('.tool').height<34)bad.push('small menu')
         return bad
       })
       assert.deepEqual(issues,[],[width,height,count,issues].join(' '))
     }
-    await page.setViewportSize({width:360,height:720})
+    await page.setViewportSize(count>5?{width:360,height:720}:{width:800,height:1280})
     await page.locator('.strip .rack').tap()
     assert.equal(await page.locator('#panel .card').count(),game.won[0].length)
     await page.locator('#panel .close').tap()
     await page.locator('.tool.pause').tap()
     assert.ok(await page.locator('[data-action=home]').isVisible())
     await page.close()
-    console.log('PASS',count,'cards,',viewports.length,'phone sizes, rotation, rack and menu')
+    console.log('PASS',count,'cards, phone and tablet sizes, rotation, rack and menu')
   }
 }finally{await b.close()}

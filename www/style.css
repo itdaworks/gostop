@@ -81,7 +81,6 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
 .collect{display:flex;flex-wrap:wrap;gap:.2em;margin-top:.4em}
 .collect .card{width:3.55em;margin-bottom:.25em;}
 .emph{color:#9c3620;font-size:1.44em;margin-top:.6em}
-@media(orientation:portrait){#table{width:100vw;height:79vw}body:after{content:"태블릿을 가로로 돌리면 패가 더 크게 보여요";position:fixed;bottom:6vh;font-size:4vw;text-align:center}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #mat:before{opacity:.72}
 .stack .card{height:min(97%,var(--cap))}
@@ -138,11 +137,10 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
 @media(orientation:portrait){
   #table.home{font-size:min(1.75vw,1dvh);height:100dvh;padding:4em;grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:5em}
   .home .start{width:40em;justify-self:center}
-  body:has(#table.home):after{display:none}
 }
 
-/* Phones use the available viewport, including when browser controls change height. */
-@media (orientation:portrait) and (max-width:599px), (orientation:landscape) and (max-height:500px){
+/* Use all available height in portrait and on short landscape screens. */
+@media (orientation:portrait), (orientation:landscape) and (max-height:500px){
   #table:not(.home){
     width:100vw;height:100dvh;grid-template-columns:minmax(0,1fr);
     padding:max(1em,env(safe-area-inset-top)) max(1.6em,env(safe-area-inset-right)) max(1.6em,env(safe-area-inset-bottom)) max(1.6em,env(safe-area-inset-left))
@@ -158,8 +156,7 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
   .deck small{font-size:clamp(11px,1.85em,15px);top:calc(100% + .85em)}
   .card.mark{outline-width:2px}
 }
-@media (orientation:portrait) and (max-width:599px){
-  body:after{display:none}
+@media (orientation:portrait){
   #table:not(.home){grid-template-rows:16.5% 39% 17% 27.5%}
   header,.strip{grid-template-columns:auto 1fr auto;border-radius:2.2em;padding:0 1.6em}
   header{grid-template-rows:45% 55%}
@@ -209,6 +206,19 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
   .hand:not(:has(:nth-child(6))) .card{width:min(56cqh,18cqw)}
   .hand:not(:has(:nth-child(5))) .card{width:min(56cqh,23cqw)}
   .hand .dummy b{font-size:3.8em}
+}
+/* Wider portrait boards have room for four stacks across and larger controls. */
+@media (orientation:portrait) and (min-width:600px){
+  #table:not(.home){grid-template-rows:16% 37% 16.5% 30.5%}
+  .player b,.hint{font-size:clamp(20px,3.25vw,36px)}
+  .player strong{font-size:clamp(27px,4.3vw,48px)}
+  .player em,.cash,.deck small{font-size:clamp(18px,2.75vw,30px)}
+  .tool,.tool.pause{height:clamp(42px,6dvh,76px);width:clamp(42px,6dvh,76px)}
+  .tool.pause{width:4em;font-size:clamp(14px,1.9dvh,23px)}
+  .rack{font-size:min(1.29vw,1dvh)}
+  .field:has(.stack:nth-child(7)):not(:has(.stack:nth-child(9))){--columns:4}
+  .hand{row-gap:1.5dvh}
+  .card.mark{outline-width:clamp(3px,.5vw,6px)}
 }
 @media (orientation:landscape) and (max-height:500px){
   header,.strip{grid-template-columns:18% 1fr max(17%,98px)}
