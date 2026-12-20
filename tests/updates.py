@@ -64,13 +64,14 @@ with TemporaryDirectory() as temp, sync_playwright() as pw:
         tap('back')
         tap('start')
         oldsave=state()
+        legacy=page.locator('meta[name="matgo-version"]').count()==0
         tap('menu')
         tap('home')
         shutil.copytree('www',site,dirs_exist_ok=True)
-        actual=re.search(r'content="(1\.1\.0-[\da-f]+)"', (site/'index.html').read_text(encoding='utf8'))[1]
+        actual=re.search(r'content="(\d+\.\d+\.\d+-[\da-f]+)"', (site/'index.html').read_text(encoding='utf8'))[1]
         page.reload()
         wait_until("async()=> (await caches.keys()).some(k=>k.endsWith(':"+actual+"')) && !(await caches.keys()).some(k=>k.startsWith('matgo-'))")
-        page.reload()
+        if legacy:page.reload()
         version(actual)
         assert state()==oldsave
         print('PASS legacy migration and save')

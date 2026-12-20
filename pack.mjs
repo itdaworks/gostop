@@ -3,14 +3,16 @@ import {createHash} from 'node:crypto'
 import {faces} from './www/cards.mjs'
 const dir='www/'
 const read=file=>fs.readFileSync(dir+file,'utf8')
-const voices=Object.fromEntries(fs.readdirSync(dir+'sounds').map(file=>[file.slice(0,-4),'data:audio/wav;base64,'+fs.readFileSync(dir+'sounds/'+file).toString('base64')]))
+const audioFiles=['sounds','sfx'].flatMap(group=>fs.readdirSync(dir+group)
+  .filter(file=>file.endsWith('.wav')).sort().map(file=>group+'/'+file))
+const voices=Object.fromEntries(audioFiles.map(path=>[path,'data:audio/wav;base64,'+fs.readFileSync(dir+path).toString('base64')]))
 const modules=['game.mjs','cards.mjs','audio.mjs','app.mjs']
-const files=['index.html','style.css',...faces.map(f=>f.slice(2)),...modules,'manifest.webmanifest','icon-192.png','icon-512.png',...Object.keys(voices).map(s=>'sounds/'+s+'.wav')]
+const files=['index.html','style.css',...faces.map(f=>f.slice(2)),...modules,'manifest.webmanifest','icon-192.png','icon-512.png',...audioFiles]
 const worker=fs.readFileSync('worker-source.js','utf8').replace(/\r\n/g,'\n')
 const original=read('index.html').replace(/<meta name="matgo-version" content="[^"]*">\s*/,'')
 const hash=createHash('sha256').update(worker)
 for(const f of files)hash.update(f).update(f==='index.html'?original:fs.readFileSync(dir+f))
-const release='1.1.0-'+hash.digest('hex').slice(0,8)
+const release='1.2.0-'+hash.digest('hex').slice(0,8)
 fs.writeFileSync(dir+'index.html',original.replace('<title>','<meta name="matgo-version" content="'+release+'">\n<title>'))
 const assets=Object.fromEntries(files.map(f=>[f,createHash('sha256').update(fs.readFileSync(dir+f)).digest('base64')]))
 fs.writeFileSync(dir+'sw.js','const release='+JSON.stringify(release)+'\nconst assets='+JSON.stringify(assets,null,2)+'\n'+worker)
