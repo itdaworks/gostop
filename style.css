@@ -133,6 +133,15 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
 .pause-list button:first-child,.pause-list button:last-child{grid-column:1/-1}
 .pause-note{margin-top:1.15em;text-align:center;font-size:.94em}
 .choice-menu{display:block;margin:.95em auto -.3em;font-size:.95em;padding:.55em .9em;text-decoration:underline;text-underline-offset:.2em}
+.actions:has([data-action="reselect"]){display:grid;grid-template-columns:1fr 1fr}
+.btn[data-action="reselect"]{grid-column:1/-1;background:transparent;border:2px solid #276247;box-shadow:none}
+@media (max-height:420px), (max-width:380px){
+  .panel:has([data-action="reselect"]){padding:.8em}
+  .panel:has([data-action="reselect"]) .head{margin-bottom:.35em;font-size:.87em}
+  .actions:has([data-action="reselect"]){margin-top:.65em}
+  .actions:has([data-action="reselect"]) .btn{padding:.6em .2em}
+  .panel:has([data-action="reselect"]) .choice-menu{margin-top:.35em}
+}
 #panel .actions button{word-break:keep-all}
 @media(orientation:portrait){
   #table.home{font-size:min(1.75vw,1dvh);height:100dvh;padding:4em;grid-template-columns:1fr;grid-template-rows:auto auto;align-content:center;gap:5em}

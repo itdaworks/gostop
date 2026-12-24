@@ -147,7 +147,7 @@ function play(g,option){
 export function options(g){
   switch(g.phase){
     case 'play': return [...new Set(g.hands[g.turn])]
-    case 'offer': return [g.move.offer,'plain']
+    case 'offer': return g.turn===0?[g.move.offer,'plain','reselect']:[g.move.offer,'plain']
     case 'pick': case 'pickDraw': return g.move.choices
     case 'cup': return ['double','animal']
     case 'ask': return ['go','stop']
@@ -170,7 +170,11 @@ export function act(g,value){
       }else play(g,'plain')
       break
     }
-    case 'offer': play(g,value);break
+    case 'offer':
+      // No cards have moved yet. Only the human can withdraw the pending offer.
+      if(value==='reselect'){g.move=null;g.phase='play'}
+      else play(g,value)
+      break
     case 'pick': g.move.pick=value;g.phase='placed';break
     case 'placed':{
       const m=g.move
