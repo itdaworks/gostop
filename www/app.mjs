@@ -381,7 +381,9 @@ function promptChoice(){
     show('국진을 어떻게 쓸까요?',actions(btn('animal','열끗'),btn('double','쌍피','primary')),'choice')
   }else if(phase==='offer'){
     const action=game.move.offer
-    show(action==='shake'?'흔드시겠어요?':'폭탄을 쓰시겠어요?','<p>이번 판에 이기면 두 배입니다.</p>'+actions(btn('plain','그냥 내기'),btn(action,names[action],'primary')),'choice')
+    show(action==='shake'?'흔드시겠어요?':'폭탄을 쓰시겠어요?',
+      '<p>'+(action==='shake'?'흔들고':'폭탄을 쓰고')+' 이기면 두 배입니다.</p>'+
+      actions(btn('plain','한 장만 내기'),btn(action,names[action],'primary'),btn('reselect','다른 패 선택')),'choice',true)
   }else if(phase==='pick'||phase==='pickDraw'){
     show('가져갈 패를 누르세요','<p>'+(phase==='pick'?'낸 패':'뒤집은 패')+'와 같은 월이 두 장 있어요.</p><div class="options">'+options(game).map(c=>'<button data-action="pick'+c+'">'+card(c)+cardName(c).split(' ').at(-1)+'</button>').join('')+'</div>','choice')
   }
@@ -423,7 +425,7 @@ function step(action){
     const landing=Math.round(Math.min(405,310*data.speed)*.7)
     if(phase==='placed')hit('flip',Math.max(0,landing-115))
     else if(phase==='offer'&&action==='bomb')hit('bombfx')
-    else if((phase==='play'&&action>=0&&game.phase!=='offer')||phase==='offer')hit('slap',landing)
+    else if((phase==='play'&&action>=0&&game.phase!=='offer')||(phase==='offer'&&action!=='reselect'))hit('slap',landing)
     else if(phase==='revealed'&&held.length>heldBefore)
       hit(game.events.includes('sweep')?'sweepfx':'pair')
     else if(phase==='pick'||phase==='pickDraw')hit('tap')
@@ -482,7 +484,12 @@ panel.addEventListener('change',e=>{
   const prop=e.target.dataset.key
   if(prop){data[prop]=Number(e.target.value);save()}
 })
+function submitChoice(choice){
+  if(!options(game).includes(choice))return
+  panel.close();screen='';dismissPrompt();step(choice)
+}
 function backFromPanel(){
+  if(screen==='choice')return game.phase==='offer'?submitChoice('reselect'):menu()
   if(screen==='details'){
     promptChoice()
     panel.querySelector('[data-action="details"]').focus()
@@ -494,7 +501,6 @@ function backFromPanel(){
 }
 panel.addEventListener('cancel',e=>{
   e.preventDefault()
-  if(screen==='choice')return menu()
   if(screen!=='end')backFromPanel()
 })
 panel.addEventListener('click',e=>{
@@ -524,10 +530,7 @@ panel.addEventListener('click',e=>{
     if(prop==='sound'&&data.sound)hit('slap')
     settings();return
   }
-  const choice=a.startsWith('pick')?Number(a.slice(4)):a
-  if(screen==='choice' && options(game).includes(choice)){
-    panel.close();screen='';dismissPrompt();step(choice)
-  }
+  if(screen==='choice')submitChoice(a.startsWith('pick')?Number(a.slice(4)):a)
 })
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearTimeout(timer);quiet();if(!atHome)save()}
