@@ -202,12 +202,13 @@ function rack(p){
     // Five physical junk cards per row. Double junk changes the total only.
     const cols=isPi?5:Math.max(1,ids.length)
     const rows=Math.max(1,Math.ceil(ids.length/cols))
-    const spacing=isPi?1.65:Math.min(1.18,6.25/Math.max(1,cols-1))
-    const drop=Math.min(.95,1.65/Math.max(1,rows-1))
-    const pile=ids.map((id,i)=>card(id,'','left:'+(i%cols)*spacing+'em;top:'+Math.floor(i/cols)*drop+'em')).join('')
-    const x=ids.length?((ids.length-1)%cols)*spacing:0
+    // CSS spreads the cards over the width of the pile (--step), so they overlap only as much as needed.
+    const gaps=Math.max(1,cols-1)
+    const drop=Math.min(1.25,2.1/Math.max(1,rows-1))
+    const pile=ids.map((id,i)=>card(id,'','left:calc(var(--step) * '+(i%cols)+');top:'+Math.floor(i/cols)*drop+'em')).join('')
+    const x=ids.length?(ids.length-1)%cols:0
     const y=(rows-1)*drop
-    return `<span class="counter"><span class="category">${t}</span><span class="pile" style="--drop:${y}em;--last:${x}em">${pile||'<span class="empty"></span>'}${count?'<b class="count"><span>'+count+'</span></b>':''}</span></span>`
+    return `<span class="counter"><span class="category">${t}</span><span class="pile" style="--drop:${y}em;--last:${x};--gaps:${gaps}">${pile||'<span class="empty"></span>'}${count?'<b class="count"><span>'+count+'</span></b>':''}</span></span>`
   }).join('')
   return `<button class="rack" data-action="rack${p}" aria-label="${label}, ${text}. 자세히 보기">${piles}</button>`
 }
