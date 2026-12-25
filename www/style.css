@@ -254,6 +254,13 @@ select,.switch{font-size:1em;border:none;background:#e9e6d7;color:#213c2c;border
   .field .stack:has(.card:nth-child(2)) .card{height:min(94%,calc(var(--cap)*1.05))}
 }
 
+/* Which card was just taken from whom */
+.steal{position:fixed;inset:0;z-index:50;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.steal p{font-size:clamp(19px,3.6vmin,32px);background:#061a12ee;border:2px solid var(--gold);border-radius:999px;padding:.35em 1.1em;text-align:center;white-space:nowrap}
+.steal p b{color:var(--gold)}
+.steal>div{display:flex;gap:16px}
+.steal .card{width:auto;height:min(30dvh,calc(80vw / 3 * 1.56))}
+
 /* Round settlement and side-by-side scoring */
 dialog[data-screen="end"] .actions{display:grid;grid-template-columns:1fr 1fr}
 dialog[data-screen="end"] .panel{padding:1.05em 1.4em 1.3em}

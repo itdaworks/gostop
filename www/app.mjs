@@ -139,6 +139,7 @@ const menuIcons={
 }
 const icon=id=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="${id==='resume'?'currentColor':'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${menuIcons[id]}"/></svg>`
 function home(){
+  clearSteal()
   clearTimeout(timer)
   quiet()
   panel.close()
@@ -277,8 +278,38 @@ function animate(before,phase,wasPlayer){
     anim.onfinish=()=>el.style.zIndex=''
   }
 }
+// Show which junk card changed hands: from the loser's pile, to the middle, to the winner's pile.
+const STEAL_TIME=2200
+let stealTimer,stealView
+function clearSteal(){
+  clearTimeout(stealTimer)
+  stealView?.remove();stealView=null
+}
+function showSteal(before,ids,loser){
+  clearSteal()
+  const time=STEAL_TIME*data.speed
+  const view=stealView=document.createElement('div')
+  view.className='steal'
+  view.setAttribute('role','status')
+  const what=ids.some(c=>c===32)?'국진':'피'
+  view.innerHTML='<p>'+(loser===0?'내 '+what+' '+ids.length+'장을 <b>뺏겼어요</b>':'상대 '+what+' '+ids.length+'장을 <b>가져와요</b>')+'</p><div>'+ids.map(c=>card(c)).join('')+'</div>'
+  document.body.append(view)
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const el of view.querySelectorAll('[data-card]')){
+      const id=el.dataset.card
+      const real=table.querySelector('.rack [data-card="'+id+'"]')
+      const mid=el.getBoundingClientRect()
+      const at=r=>r&&r.height?{translate:(r.x+r.width/2-mid.x-mid.width/2)+'px '+(r.y+r.height/2-mid.y-mid.height/2)+'px',scale:String(r.height/mid.height)}:{translate:'0 0',scale:'1'}
+      const still={translate:'0 0',scale:'1'}
+      el.animate([at(before.get(id)),{...still,offset:.2},{...still,offset:.76},at(real?.getBoundingClientRect())],{duration:time,easing:'ease-in-out',fill:'forwards'})
+      // The card travelling over the table stands in for the one in the pile until it lands.
+      real?.animate([{opacity:0},{opacity:0}],{duration:time})
+    }
+  }
+  stealTimer=setTimeout(clearSteal,time)
+}
 function show(title,html,mode,closable=false){
-  clearTimeout(timer)
+  clearTimeout(timer);clearSteal()
   screen=mode
   panel.dataset.screen=mode
   panel.innerHTML='<section class="panel"><div class="head"><h2 id="title">'+title+'</h2>'+(closable?'<button class="close" aria-label="닫기" data-action="close">×</button>':'')+'</div>'+html+'</section>'
@@ -413,14 +444,17 @@ function schedule(delay=0){
 }
 function step(action){
   if(!options(game).includes(action))return
-  clearTimeout(timer)
+  clearTimeout(timer);clearSteal()
   const phase=game.phase,wasPlayer=game.turn===0
   finishDeal()
   const held=game.won[game.turn]
   const heldBefore=held.length
+  // Cards only ever leave the other player's pile when junk is taken from them.
+  const loser=1-game.turn,loserHad=[...game.won[loser]]
   const before=positions()
   selected=null;message=''
   act(game,action)
+  const stolen=loserHad.filter(c=>!game.won[loser].includes(c))
   settle();save()
   if(data.sound){
     const landing=Math.round(Math.min(405,310*data.speed)*.7)
@@ -442,7 +476,8 @@ function step(action){
     }
   }
   draw();animate(before,phase,wasPlayer)
-  schedule(message?1220:game.phase==='end'?800:phase==='revealed' && game.phase!=='play'?480:0)
+  if(stolen.length)showSteal(before,stolen,loser)
+  schedule(stolen.length?STEAL_TIME:message?1220:game.phase==='end'?800:phase==='revealed' && game.phase!=='play'?480:0)
 }
 function nextGame(again){
   quiet()
