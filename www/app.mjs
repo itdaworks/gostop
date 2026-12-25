@@ -427,7 +427,7 @@ function promptChoice(){
   }else if(phase==='ask'){
     show('지금 '+points(game,0).total+'점입니다',scoreSoFar()+actions(btn('go',(game.go[0]+1)+'고 · 계속','primary'),btn('stop','스톱 · 끝내기','warn')),'choice')
   }else if(phase==='cup'){
-    show('국진을 어떻게 쓸까요?',actions(btn('animal','열끗'),btn('double','쌍피','primary')),'choice')
+    show('국진을 어떻게 쓸까요?','<div class="cup-card">'+card(32)+'<p>9월 국화 · 국진</p></div>'+actions(btn('animal','열끗'),btn('double','쌍피','primary')),'choice')
   }else if(phase==='offer'){
     const action=game.move.offer
     show(action==='shake'?'흔드시겠어요?':'폭탄을 쓰시겠어요?',

@@ -335,3 +335,7 @@ dialog[data-screen="details"]{width:min(96vw,53em);max-height:95dvh}
   .panel:has(.rival) .btn{padding:.5em .3em}
   .panel:has(.rival) .choice-menu{margin:0 auto;padding:.35em .9em}
 }
+
+/* The September cup card, shown while choosing how to count it */
+.cup-card{display:grid;justify-items:center;gap:.5em}
+.cup-card .card{width:auto;height:min(11em,34dvh)}
