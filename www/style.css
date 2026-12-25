@@ -318,3 +318,20 @@ dialog[data-screen="details"]{width:min(96vw,53em);max-height:95dvh}
   dialog[data-screen="end"] .actions{margin-top:.5em;gap:.52em}
   dialog[data-screen="end"] .btn{min-height:2.5em;padding-block:.35em}
 }
+
+/* Go or stop: both scores, with the buttons always in reach */
+.rival{display:flex;align-items:center;justify-content:space-between;gap:.8em;background:#124932;color:#fff9e9;border-radius:.75em;padding:.5em .85em;margin-bottom:.6em}
+.rival small{display:block;font-size:.85em;color:#dfe9d3;word-break:keep-all}
+.rival em{font-style:normal;color:#ffdd83}
+.rival strong{font-size:1.4em;color:#ffdd83;white-space:nowrap}
+.panel:has(.rival) .score-group{min-height:3.9em;padding:.25em 0}
+.panel:has(.rival) .score-awards{font-size:1.15em}
+.panel:has(.rival) .actions{position:sticky;bottom:0;z-index:2;background:#fff9eb;padding:.6em 0 .4em;margin-top:.2em}
+.panel:has(.rival){padding-bottom:.7em}
+@media(max-height:500px){
+  .panel:has(.rival){padding:.6em 1em .4em}
+  .panel:has(.rival) .head{margin-bottom:.3em}
+  .panel:has(.rival) h2{font-size:1.2em}
+  .panel:has(.rival) .btn{padding:.5em .3em}
+  .panel:has(.rival) .choice-menu{margin:0 auto;padding:.35em .9em}
+}

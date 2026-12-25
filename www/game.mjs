@@ -5,7 +5,7 @@ const base = '광띠피피 열띠피피 광띠피피 열띠피피 열띠피피 �
 export const kind = (id, cup=false) => id===32 && cup ? '쌍' : base[id]
 export const cardName = id => id<0 ? '한 장 뒤집기' : month(id)+'월 '+flowers[month(id)-1]+' '+({열:'열끗',쌍:'쌍피'}[kind(id)] || kind(id))
 export const names = {ppuk:'뻑',own:'자뻑',jjok:'쪽',ttadak:'따닥',sweep:'싹쓸이',bomb:'폭탄',shake:'흔들기',godori:'고도리',red:'홍단',grass:'초단',blue:'청단',triple:'삼광',rise:'비삼광',four:'사광',five:'오광',take:'뻑 먹기',pi:'피',animal:'열끗',band:'띠',go:'고',stop:'스톱',draw:'나가리',win:'이겼습니다',lose:'아쉽네요'}
-const sets = {godori:[4,12,29],red:[1,5,9],grass:[13,17,25],blue:[21,33,37]}
+export const sets = {godori:[4,12,29],red:[1,5,9],grass:[13,17,25],blue:[21,33,37]}
 const same = (cards,id)=>cards.filter(c=>month(c)===month(id))
 const remove = (cards,ids)=>cards.filter(c=>!ids.includes(c))
 export function score(cards,cup=false) {

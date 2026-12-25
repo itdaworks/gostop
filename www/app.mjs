@@ -1,4 +1,4 @@
-import {act,deal,points,options,view,choose,month,names,cardName} from './game.mjs'
+import {act,deal,points,options,view,choose,month,names,cardName,sets} from './game.mjs'
 import {faces} from './cards.mjs'
 import {enable,say,quiet,hit,beginRound,finishDeal,dismissPrompt} from './audio.mjs'
 
@@ -395,6 +395,24 @@ function scoreDetails(){
   panel.querySelector('.head').insertAdjacentHTML('beforeend',btn('back','결과로 돌아가기','primary'))
   panel.querySelector('[data-action="back"]').focus({preventScroll:true})
 }
+// For the go/stop choice: the other player's score, and the cards behind each of my points.
+function scoreSoFar(){
+  const mine=points(game,0),other=points(game,1)
+  const groupOf={pi:'피',animal:'열',band:'띠'}
+  const rows=Object.entries(mine.parts).map(([key,value])=>{
+    const ids=sets[key]??mine.groups[groupOf[key]??'광']
+    // Double junk counts as two, so junk is given as its value rather than as a number of cards.
+    const count=key==='pi'?mine.pi+'피':groupOf[key]?ids.length+'장':''
+    return `<div class="score-group">
+      <div class="score-label"><strong>${names[key]}</strong>${count&&' '+count}</div>
+      <div class="score-cards" style="--n:${ids.length}">${ids.map(id=>card(id)).join('')}</div>
+      <div class="score-awards">${value}점</div>
+    </div>`
+  }).join('')
+  const theirs=Object.entries(other.parts).map(([key,value])=>names[key]+' '+value+'점').join(' · ')
+  return `<div class="rival"><span>상대 점수${game.go[1]?' <em>'+game.go[1]+'고</em>':''}<small>${theirs||'아직 난 점수가 없어요'}</small></span><strong>${other.total}점</strong></div>
+    <section class="score-side"><h3><span>내 점수</span>${mine.total}점</h3>${rows}</section>`
+}
 function promptChoice(){
   const phase=game.phase
   if(phase==='end'){
@@ -407,8 +425,7 @@ function promptChoice(){
     show(title,detail+row('남은 게임머니',money(data.balance))+'<p class="tiny">'+data.wins+'승 '+data.losses+'패 '+data.draws+'무 · 가상 금액</p>'+
       actions(btn('details','점수 자세히 보기','details-btn'),btn('review','마지막 판 보기'),btn('home','시작 화면'),btn('again','한 판 더','primary')),'end')
   }else if(phase==='ask'){
-    const total=points(game,0).total
-    show('지금 '+total+'점입니다','<p>계속하시겠어요?</p>'+actions(btn('go',(game.go[0]+1)+'고 · 계속','primary'),btn('stop','스톱 · 끝내기','warn')),'choice')
+    show('지금 '+points(game,0).total+'점입니다',scoreSoFar()+actions(btn('go',(game.go[0]+1)+'고 · 계속','primary'),btn('stop','스톱 · 끝내기','warn')),'choice')
   }else if(phase==='cup'){
     show('국진을 어떻게 쓸까요?',actions(btn('animal','열끗'),btn('double','쌍피','primary')),'choice')
   }else if(phase==='offer'){
