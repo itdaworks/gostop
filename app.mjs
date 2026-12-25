@@ -1,4 +1,4 @@
-import {act,deal,points,options,view,choose,month,names,cardName} from './game.mjs'
+import {act,deal,points,options,view,choose,month,names,cardName,sets} from './game.mjs'
 import {faces} from './cards.mjs'
 import {enable,say,quiet,hit,beginRound,finishDeal,dismissPrompt} from './audio.mjs'
 
@@ -139,6 +139,7 @@ const menuIcons={
 }
 const icon=id=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="${id==='resume'?'currentColor':'none'}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${menuIcons[id]}"/></svg>`
 function home(){
+  clearSteal()
   clearTimeout(timer)
   quiet()
   panel.close()
@@ -202,12 +203,13 @@ function rack(p){
     // Five physical junk cards per row. Double junk changes the total only.
     const cols=isPi?5:Math.max(1,ids.length)
     const rows=Math.max(1,Math.ceil(ids.length/cols))
-    const spacing=isPi?1.65:Math.min(1.18,6.25/Math.max(1,cols-1))
-    const drop=Math.min(.95,1.65/Math.max(1,rows-1))
-    const pile=ids.map((id,i)=>card(id,'','left:'+(i%cols)*spacing+'em;top:'+Math.floor(i/cols)*drop+'em')).join('')
-    const x=ids.length?((ids.length-1)%cols)*spacing:0
+    // CSS spreads the cards over the width of the pile (--step), so they overlap only as much as needed.
+    const gaps=Math.max(1,cols-1)
+    const drop=Math.min(1.25,2.1/Math.max(1,rows-1))
+    const pile=ids.map((id,i)=>card(id,'','left:calc(var(--step) * '+(i%cols)+');top:'+Math.floor(i/cols)*drop+'em')).join('')
+    const x=ids.length?(ids.length-1)%cols:0
     const y=(rows-1)*drop
-    return `<span class="counter"><span class="category">${t}</span><span class="pile" style="--drop:${y}em;--last:${x}em">${pile||'<span class="empty"></span>'}${count?'<b class="count"><span>'+count+'</span></b>':''}</span></span>`
+    return `<span class="counter"><span class="category">${t}</span><span class="pile" style="--drop:${y}em;--last:${x};--gaps:${gaps}">${pile||'<span class="empty"></span>'}${count?'<b class="count"><span>'+count+'</span></b>':''}</span></span>`
   }).join('')
   return `<button class="rack" data-action="rack${p}" aria-label="${label}, ${text}. 자세히 보기">${piles}</button>`
 }
@@ -276,8 +278,38 @@ function animate(before,phase,wasPlayer){
     anim.onfinish=()=>el.style.zIndex=''
   }
 }
+// Show which junk card changed hands: from the loser's pile, to the middle, to the winner's pile.
+const STEAL_TIME=2200
+let stealTimer,stealView
+function clearSteal(){
+  clearTimeout(stealTimer)
+  stealView?.remove();stealView=null
+}
+function showSteal(before,ids,loser){
+  clearSteal()
+  const time=STEAL_TIME*data.speed
+  const view=stealView=document.createElement('div')
+  view.className='steal'
+  view.setAttribute('role','status')
+  const what=ids.some(c=>c===32)?'국진':'피'
+  view.innerHTML='<p>'+(loser===0?'내 '+what+' '+ids.length+'장을 <b>뺏겼어요</b>':'상대 '+what+' '+ids.length+'장을 <b>가져와요</b>')+'</p><div>'+ids.map(c=>card(c)).join('')+'</div>'
+  document.body.append(view)
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    for(const el of view.querySelectorAll('[data-card]')){
+      const id=el.dataset.card
+      const real=table.querySelector('.rack [data-card="'+id+'"]')
+      const mid=el.getBoundingClientRect()
+      const at=r=>r&&r.height?{translate:(r.x+r.width/2-mid.x-mid.width/2)+'px '+(r.y+r.height/2-mid.y-mid.height/2)+'px',scale:String(r.height/mid.height)}:{translate:'0 0',scale:'1'}
+      const still={translate:'0 0',scale:'1'}
+      el.animate([at(before.get(id)),{...still,offset:.2},{...still,offset:.76},at(real?.getBoundingClientRect())],{duration:time,easing:'ease-in-out',fill:'forwards'})
+      // The card travelling over the table stands in for the one in the pile until it lands.
+      real?.animate([{opacity:0},{opacity:0}],{duration:time})
+    }
+  }
+  stealTimer=setTimeout(clearSteal,time)
+}
 function show(title,html,mode,closable=false){
-  clearTimeout(timer)
+  clearTimeout(timer);clearSteal()
   screen=mode
   panel.dataset.screen=mode
   panel.innerHTML='<section class="panel"><div class="head"><h2 id="title">'+title+'</h2>'+(closable?'<button class="close" aria-label="닫기" data-action="close">×</button>':'')+'</div>'+html+'</section>'
@@ -363,6 +395,24 @@ function scoreDetails(){
   panel.querySelector('.head').insertAdjacentHTML('beforeend',btn('back','결과로 돌아가기','primary'))
   panel.querySelector('[data-action="back"]').focus({preventScroll:true})
 }
+// For the go/stop choice: the other player's score, and the cards behind each of my points.
+function scoreSoFar(){
+  const mine=points(game,0),other=points(game,1)
+  const groupOf={pi:'피',animal:'열',band:'띠'}
+  const rows=Object.entries(mine.parts).map(([key,value])=>{
+    const ids=sets[key]??mine.groups[groupOf[key]??'광']
+    // Double junk counts as two, so junk is given as its value rather than as a number of cards.
+    const count=key==='pi'?mine.pi+'피':groupOf[key]?ids.length+'장':''
+    return `<div class="score-group">
+      <div class="score-label"><strong>${names[key]}</strong>${count&&' '+count}</div>
+      <div class="score-cards" style="--n:${ids.length}">${ids.map(id=>card(id)).join('')}</div>
+      <div class="score-awards">${value}점</div>
+    </div>`
+  }).join('')
+  const theirs=Object.entries(other.parts).map(([key,value])=>names[key]+' '+value+'점').join(' · ')
+  return `<div class="rival"><span>상대 점수${game.go[1]?' <em>'+game.go[1]+'고</em>':''}<small>${theirs||'아직 난 점수가 없어요'}</small></span><strong>${other.total}점</strong></div>
+    <section class="score-side"><h3><span>내 점수</span>${mine.total}점</h3>${rows}</section>`
+}
 function promptChoice(){
   const phase=game.phase
   if(phase==='end'){
@@ -375,10 +425,9 @@ function promptChoice(){
     show(title,detail+row('남은 게임머니',money(data.balance))+'<p class="tiny">'+data.wins+'승 '+data.losses+'패 '+data.draws+'무 · 가상 금액</p>'+
       actions(btn('details','점수 자세히 보기','details-btn'),btn('review','마지막 판 보기'),btn('home','시작 화면'),btn('again','한 판 더','primary')),'end')
   }else if(phase==='ask'){
-    const total=points(game,0).total
-    show('지금 '+total+'점입니다','<p>계속하시겠어요?</p>'+actions(btn('go',(game.go[0]+1)+'고 · 계속','primary'),btn('stop','스톱 · 끝내기','warn')),'choice')
+    show('지금 '+points(game,0).total+'점입니다',scoreSoFar()+actions(btn('go',(game.go[0]+1)+'고 · 계속','primary'),btn('stop','스톱 · 끝내기','warn')),'choice')
   }else if(phase==='cup'){
-    show('국진을 어떻게 쓸까요?',actions(btn('animal','열끗'),btn('double','쌍피','primary')),'choice')
+    show('국진을 어떻게 쓸까요?','<div class="cup-card">'+card(32)+'<p>9월 국화 · 국진</p></div>'+actions(btn('animal','열끗'),btn('double','쌍피','primary')),'choice')
   }else if(phase==='offer'){
     const action=game.move.offer
     show(action==='shake'?'흔드시겠어요?':'폭탄을 쓰시겠어요?',
@@ -412,14 +461,17 @@ function schedule(delay=0){
 }
 function step(action){
   if(!options(game).includes(action))return
-  clearTimeout(timer)
+  clearTimeout(timer);clearSteal()
   const phase=game.phase,wasPlayer=game.turn===0
   finishDeal()
   const held=game.won[game.turn]
   const heldBefore=held.length
+  // Cards only ever leave the other player's pile when junk is taken from them.
+  const loser=1-game.turn,loserHad=[...game.won[loser]]
   const before=positions()
   selected=null;message=''
   act(game,action)
+  const stolen=loserHad.filter(c=>!game.won[loser].includes(c))
   settle();save()
   if(data.sound){
     const landing=Math.round(Math.min(405,310*data.speed)*.7)
@@ -441,7 +493,8 @@ function step(action){
     }
   }
   draw();animate(before,phase,wasPlayer)
-  schedule(message?1220:game.phase==='end'?800:phase==='revealed' && game.phase!=='play'?480:0)
+  if(stolen.length)showSteal(before,stolen,loser)
+  schedule(stolen.length?STEAL_TIME:message?1220:game.phase==='end'?800:phase==='revealed' && game.phase!=='play'?480:0)
 }
 function nextGame(again){
   quiet()
